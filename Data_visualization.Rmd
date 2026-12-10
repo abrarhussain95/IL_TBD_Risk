@@ -268,6 +268,19 @@ my_scale <- scale_fill_gradientn(
   )
 )
 
+
+## SCALE FOR FIGURE 2 ONLY (values range 0.01–0.99)
+my_scale_fig2 <- scale_fill_gradientn(
+  colors = c("white", viridis::plasma(100, direction = 1)),
+  values = scales::rescale(c(0, seq(0.0001, 1, length.out = 100))),
+  na.value = "grey70",
+  limits = c(0, 0.99),
+  breaks = c(0.01, 0.25, 0.50, 0.75, 0.99),
+  labels = c("0.01", "0.25", "0.50", "0.75", "0.99"),
+  guide = guide_colorbar(direction = "vertical", barwidth = unit(0.5, "cm"),
+                         barheight = unit(4, "cm"), title = NULL)
+)
+
 ## SWATCH GROB — square boxes, black text
 swatch_grob <- function() {
   grobTree(
@@ -443,7 +456,7 @@ save_panel(list(p_Inc_scaled_aa_exp,  p_Inc_scaled_dv_exp,  p_Inc_scaled_is_exp)
 combined_panel <- (p_PM_aa_scaled + p_PM_dv_scaled + p_PM_is_scaled) /
                   (p_Prev_aa_smoothed + p_Prev_dv_smoothed + p_Prev_is_smoothed) +
   plot_layout(guides = "collect") &
-  theme(legend.position = "right")
+  theme(legend.position = "right") & my_scale_fig2
 
 ggsave(
   file.path(out_dir, "panel_ticks_and_smoothed_prevalence.tiff"),

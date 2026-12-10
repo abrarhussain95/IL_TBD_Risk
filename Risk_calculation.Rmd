@@ -284,9 +284,9 @@ my_scale <- scale_fill_gradientn(
     seq(0.0001, 1, length.out = 100)
   )),
   na.value = "grey70",
-  limits = c(0, 1),
-  breaks = c(0.25, 0.50, 0.75, 1.00),
-  labels = c("0.25", "0.50", "0.75", "1.00"),
+  limits = c(0, 0.99),
+  breaks = c(0.01, 0.25, 0.50, 0.75, 0.99),
+  labels = c("0.01", "0.25", "0.50", "0.75", "0.99"),
   guide = guide_colorbar(
     direction = "vertical",
     barwidth = unit(0.5, "cm"),
@@ -328,10 +328,10 @@ risk_panel <- wrap_plots(list(
   add_leg(p_Risk_is)
 ), ncol = 3, guides = "collect")
 
-ggsave(file.path(out_dir, "panel_Risk_ticks.png"),
-       risk_panel, width = 10, height = 4.5, dpi = 300)
+ggsave(file.path(out_dir, "panel_Risk_ticks.tiff"),
+       risk_panel, width = 10, height = 4.5, dpi = 600, compression = "lzw")
 
-message("Saved: panel_Risk_ticks.png")
+message("Saved: panel_Risk_ticks.tiff")
 
 ```
 
@@ -555,12 +555,13 @@ p_rank <- ggplot(
     color = Species
   )
 ) +
-  annotate(
+    annotate(
     "rect",
     xmin = 0.20, xmax = 0.80,
     ymin = -Inf, ymax = Inf,
     fill = "grey90"
   ) +
+  annotate("rect", xmin = 0.40, xmax = 0.60, ymin = -Inf, ymax = Inf, fill = "grey80") +
   geom_vline(
     xintercept = 0.50,
     linetype = "dashed",
@@ -607,12 +608,13 @@ p_top20 <- ggplot(
     color = Species
   )
 ) +
-  annotate(
+   annotate(
     "rect",
     xmin = 0.20, xmax = 0.80,
     ymin = -Inf, ymax = Inf,
     fill = "grey90"
   ) +
+  annotate("rect", xmin = 0.40, xmax = 0.60, ymin = -Inf, ymax = Inf, fill = "grey80") +
   geom_vline(
     xintercept = 0.50,
     linetype = "dashed",

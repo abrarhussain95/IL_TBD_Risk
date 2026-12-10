@@ -393,159 +393,108 @@ primary  <- read_csv("C:/Users/abrar/OneDrive - University of Illinois - Urbana/
 
 sensitiv <- read_csv("C:/Users/abrar/OneDrive - University of Illinois - Urbana/Documents/Abrar Hussain/Ph.D/Ph.D. Papers/As Authors/TBD Risk Score Illinois/Data/Vector-level risk/Vector_level_risk_scaled_sensitivity_analysis.csv")
 
-# Merge by County
-comparison <- primary %>%
-  inner_join(sensitiv, by = "County", suffix = c("_primary", "_sens"))
+# Counties with tick-bite data
+tbd_all_bite <- read_csv("C:/Users/abrar/OneDrive - University of Illinois - Urbana/Documents/Abrar Hussain/Ph.D/Ph.D. Papers/As Authors/TBD Risk Score Illinois/Data/Combine spatial dataset/tbd_all.csv")
 
-# Spearman correlation tests
+bite_counties <- tbd_all_bite %>%
+  filter(!is.na(total_bite)) %>%
+  pull(County)
+
+# Merge by County and keep only counties with tick-bite data
+comparison <- primary %>%
+  inner_join(sensitiv, by = "County", suffix = c("_primary", "_sens")) %>%
+  filter(County %in% bite_counties)
+
+cat("Counties with tick-bite data:", nrow(comparison), "\n")   # should be 37
+
+# Spearman correlation tests (37 counties)
 cat("\n--- A. americanum ---\n")
 print(cor.test(comparison$Risk_aa_scaled_primary,
-               comparison$Risk_aa_scaled_sens,
-               method = "spearman"))
+               comparison$Risk_aa_scaled_sens, method = "spearman"))
 
 cat("\n--- D. variabilis ---\n")
 print(cor.test(comparison$Risk_dv_scaled_primary,
-               comparison$Risk_dv_scaled_sens,
-               method = "spearman"))
+               comparison$Risk_dv_scaled_sens, method = "spearman"))
 
 cat("\n--- I. scapularis ---\n")
 print(cor.test(comparison$Risk_is_scaled_primary,
-               comparison$Risk_is_scaled_sens,
-               method = "spearman"))
+               comparison$Risk_is_scaled_sens, method = "spearman"))
 
-# Summary table
-cor_table <- data.frame(
-  Species    = c("A. americanum", "D. variabilis", "I. scapularis"),
-  Spearman_r = round(c(
-    cor(comparison$Risk_aa_scaled_primary, comparison$Risk_aa_scaled_sens,
-        method = "spearman", use = "complete.obs"),
-    cor(comparison$Risk_dv_scaled_primary, comparison$Risk_dv_scaled_sens,
-        method = "spearman", use = "complete.obs"),
-    cor(comparison$Risk_is_scaled_primary, comparison$Risk_is_scaled_sens,
-        method = "spearman", use = "complete.obs")
-  ), 3)
+# Largest absolute difference across all species (for the color bar)
+max_diff <- max(
+  abs(comparison$Risk_aa_scaled_primary - comparison$Risk_aa_scaled_sens),
+  abs(comparison$Risk_dv_scaled_primary - comparison$Risk_dv_scaled_sens),
+  abs(comparison$Risk_is_scaled_primary - comparison$Risk_is_scaled_sens),
+  na.rm = TRUE
 )
-print(cor_table)
+max_diff <- ceiling(max_diff * 10) / 10   # round up to next 0.1
+cat("Color bar upper limit:", max_diff, "\n")
 
-
-# Fancy scatter plot function — no individual legend
+# Scatter plot function
 plot_cor <- function(data, x_col, y_col, species_label) {
-
-  r_val <- round(cor(data[[x_col]], data[[y_col]],
-                     method = "spearman", use = "complete.obs"), 3)
-
   ggplot(data, aes(x = .data[[x_col]], y = .data[[y_col]])) +
-    geom_smooth(method = "lm", se = TRUE,
-                color     = "#3B3B98",
-                fill      = "#A8A8D8",
-                alpha     = 0.3,
-                linewidth = 0.8) +
-    geom_abline(slope     = 1,
-                intercept = 0,
-                linetype  = "dashed",
-                color     = "red",
-                linewidth = 0.6) +
+    geom_abline(slope = 1, intercept = 0,
+                linetype = "dashed", color = "black", linewidth = 0.6) +
     geom_point(aes(color = abs(.data[[x_col]] - .data[[y_col]])),
                size = 2.5, alpha = 0.85) +
     scale_color_gradient(
-  low = "grey30",
-  high = "#E84646",
-  name = "Absolute difference",
-  limits = c(0, 1),
-  guide = guide_colorbar(
-  direction = "horizontal",
-  title.position = "left",
-  title.theme = element_text(
-    size = 10,
-    vjust = 1.0,
-    margin = margin(r = 6)
-  ),
-  barwidth = unit(5, "cm"),
-  barheight = unit(0.30, "cm")
-)
-)  +   # fix limits same across all
-    #annotate("text", x = 0.05, y = 0.93, label = paste0("r[s] == ", r_val), parse = TRUE, size = 6, hjust = 0, color = "black", fontface = "bold") +
+      low = "grey30", high = "#E84646",
+      name = "Absolute difference",
+      limits = c(0, max_diff),
+      guide = guide_colorbar(
+        direction = "horizontal", title.position = "left",
+        title.theme = element_text(size = 10, vjust = 1.0, margin = margin(r = 6)),
+        barwidth = unit(5, "cm"), barheight = unit(0.30, "cm")
+      )
+    ) +
     scale_x_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
     scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
     labs(
-    title = bquote(italic(.(species_label))),
-    x = "Primary risk score\n(Abundance + Prevalence)",
-    y = "Sensitivity risk score\n(Abundance + Prevalence + Bite)"
-     )  +
+      title = bquote(italic(.(species_label))),
+      x = "Primary risk score\n(Abundance + Prevalence)",
+      y = "Sensitivity risk score\n(Abundance + Prevalence + Bite)"
+    ) +
     theme_classic() +
     theme(
-  plot.title = element_text(hjust = 0.5, size = 16, face = "italic"),
-  axis.text = element_text(color = "black", size = 12),
-
-  axis.title.x = element_text(
-    color = "black", size = 14, face = "bold",
-    margin = margin(t = 2, b = -8)
-  ),
-
-  axis.title.y = element_text(
-    color = "black", size = 14, face = "bold"
-  ),
-
-  legend.title = element_text(size = 14),
-  legend.text = element_text(size = 10),
-
-  legend.box.margin = margin(t = -12, b = 0),
-  legend.box.spacing = grid::unit(0, "pt"),
-  legend.margin = margin(t = 0, b = 0)
-)
+      plot.title   = element_text(hjust = 0.5, size = 16, face = "italic"),
+      axis.text    = element_text(color = "black", size = 12),
+      axis.title.x = element_text(color = "black", size = 14, face = "bold",
+                                  margin = margin(t = 2, b = -8)),
+      axis.title.y = element_text(color = "black", size = 14, face = "bold"),
+      legend.title = element_text(size = 14),
+      legend.text  = element_text(size = 10),
+      legend.box.margin  = margin(t = -12, b = 0),
+      legend.box.spacing = grid::unit(0, "pt"),
+      legend.margin      = margin(t = 0, b = 0)
+    )
 }
 
 # Build plots
-p1 <- plot_cor(comparison, "Risk_aa_scaled_primary",
-               "Risk_aa_scaled_sens", "Amblyomma americanum")
-p2 <- plot_cor(comparison, "Risk_dv_scaled_primary",
-               "Risk_dv_scaled_sens", "Dermacentor variabilis")
-p3 <- plot_cor(comparison, "Risk_is_scaled_primary",
-               "Risk_is_scaled_sens", "Ixodes scapularis")
+p1 <- plot_cor(comparison, "Risk_aa_scaled_primary", "Risk_aa_scaled_sens", "Amblyomma americanum")
+p2 <- plot_cor(comparison, "Risk_dv_scaled_primary", "Risk_dv_scaled_sens", "Dermacentor variabilis")
+p3 <- plot_cor(comparison, "Risk_is_scaled_primary", "Risk_is_scaled_sens", "Ixodes scapularis")
 
-# Combine plots with common axis titles and shared legend
-plots_row <- p1 + p2 + p3 +
-  plot_layout(
-    ncol = 3,
-    axis_titles = "collect"
-  )
+# Combine with shared legend
+plots_row <- p1 + p2 + p3 + plot_layout(ncol = 3, axis_titles = "collect")
 
 cor_panel <- plots_row / guide_area() +
-  plot_layout(
-    heights = c(10, 0.65),
-    guides = "collect"
-  ) &
+  plot_layout(heights = c(10, 0.65), guides = "collect") &
   theme(
-    legend.position = "bottom",
-    legend.margin = margin(0, 0, 0, 0),
-    legend.box.margin = margin(0, 0, 0, 0),
+    legend.position    = "bottom",
+    legend.margin      = margin(0, 0, 0, 0),
+    legend.box.margin  = margin(0, 0, 0, 0),
     legend.box.spacing = unit(0, "pt"),
-
-    axis.title.x = element_text(
-      color = "black",
-      size = 14,
-      face = "bold",
-      margin = margin(t = 3, b = 0)
-    ),
-
-    axis.title.y = element_text(
-      color = "black",
-      size = 14,
-      face = "bold"
-    )
+    axis.title.x = element_text(color = "black", size = 14, face = "bold",
+                                margin = margin(t = 3, b = 0)),
+    axis.title.y = element_text(color = "black", size = 14, face = "bold")
   )
 
 print(cor_panel)
 
 ggsave(
   "C:/Users/abrar/OneDrive - University of Illinois - Urbana/Documents/Abrar Hussain/Ph.D/Ph.D. Papers/As Authors/TBD Risk Score Illinois/Output/sensitivity_analysis_correlation.tiff",
-  plot = cor_panel,
-  width = 14,
-  height = 5.5,
-  dpi = 300,
-  compression = "lzw"
+  plot = cor_panel, width = 14, height = 5.5, dpi = 300, compression = "lzw"
 )
-
 ```
 
 ## Comoparing sensetivity analysis values with normal (Diferent color Dots)

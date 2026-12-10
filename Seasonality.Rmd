@@ -155,7 +155,7 @@ dv <- ggplot(monthly_cases, aes(x = date, y = total_cases)) +
   ) +
   labs(
     x = "Year",
-    y = expression(bold("Cases by " * italic("D. variabillis")))
+    y = expression(bold("Cases by " * italic("D. variabilis")))
   ) +
   theme_classic() +
   theme(
@@ -192,7 +192,7 @@ dv_smooth <- ggplot(month_cases, aes(x = disease_month, y = total_cases)) +
   ) +
   labs(
     x = "Month",
-    y = expression(bold("Cases by " * italic("D. variabillis")))
+    y = expression(bold("Cases by " * italic("D. variabilis")))
   ) +
   theme_classic() +
   theme(
@@ -684,7 +684,7 @@ aa_exp_ts <- ggplot(monthly_exp, aes(x = month_date, y = total_cases)) +
   ) +
   labs(
     x = "Year",
-    y = expression(bold("Tick bites by " * italic("D. variabillis")))
+    y = expression(bold("Tick bites by " * italic("A. americanum")))
   ) +
   theme_classic() +
   theme(
@@ -803,7 +803,7 @@ dv_exp_ts <- ggplot(monthly_exp, aes(x = month_date, y = total_cases)) +
 ) +
   labs(
     x = "Year",
-    y = expression(bold("Tick bites by " * italic("D. variabillis")))
+    y = expression(bold("Tick bites by " * italic("D. variabilis")))
   ) +
   theme_classic() +
   theme(
@@ -841,7 +841,7 @@ dv_exp_smooth <- ggplot(month_cases, aes(x = month, y = total_cases)) +
   ) +
   labs(
     x = "Month",
-    y = expression(bold("Tick bites by " * italic("D. variabillis")))
+    y = expression(bold("Tick bites by " * italic("D. variabilis")))
   ) +
   theme_classic() +
   theme(
@@ -1138,6 +1138,11 @@ is_samp_smooth <- ggplot(tick_samp, aes(x = month_num, y = is_total)) +
     axis.title.x = element_text(face = "bold", size = 16, color = "black"),
     axis.title.y = element_text(face = "bold", size = 16, color = "black")
   )
+
+
+aa_samp_smooth <- aa_samp_smooth + scale_y_continuous(limits = c(0, NA), oob = scales::squish)
+dv_samp_smooth <- dv_samp_smooth + scale_y_continuous(limits = c(0, NA), oob = scales::squish)
+is_samp_smooth <- is_samp_smooth + scale_y_continuous(limits = c(0, NA), oob = scales::squish)
 
 #  Panel 
 library(patchwork)

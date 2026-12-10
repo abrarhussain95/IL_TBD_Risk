@@ -740,3 +740,48 @@ ggsave(file.path(out_dir, "validation_ROC.tiff"),
 
 message("Saved: ROC_validation.tiff")
 ```
+
+
+
+
+
+## Weight sensitivity of validation
+```{r}
+library(MASS); library(dplyr); library(readr)
+
+scale_01 <- function(x) {
+  q_low <- quantile(x, 0.01, na.rm = TRUE); q_high <- quantile(x, 0.99, na.rm = TRUE)
+  x <- pmin(pmax(x, q_low), q_high)
+  (x - q_low) / (q_high - q_low) * 0.98 + 0.01
+}
+
+tbd_all <- read_csv("C:/Users/abrar/OneDrive - University of Illinois - Urbana/Documents/Abrar Hussain/Ph.D/Ph.D. Papers/As Authors/TBD Risk Score Illinois/Data/Combine spatial dataset/tbd_all.csv")
+
+sp <- list(aa = c("PM_aa_scaled", "Prev_aa_scaled", "aa_tbd_cases"),
+           dv = c("PM_dv_scaled", "Prev_dv_scaled", "dv_tbd_cases"),
+           is = c("PM_is_scaled", "Prev_is_scaled", "is_tbd_cases"))
+
+res <- list()
+for (s in names(sp)) for (w in seq(0.2, 0.8, by = 0.1)) {
+  risk <- scale_01(w * tbd_all[[sp[[s]][1]]] + (1 - w) * tbd_all[[sp[[s]][2]]])
+  y    <- tbd_all[[sp[[s]][3]]]
+  m    <- glm.nb(y ~ risk + offset(log(tbd_all$population)), init.theta = 0.5, maxit = 100)
+  ci   <- confint(m)["risk", ]
+  rho  <- cor.test(risk, y / tbd_all$population, method = "spearman", exact = FALSE)
+  res[[length(res) + 1]] <- data.frame(
+    species = s, abundance_weight = w, n = length(y),
+    IRR_per_0.2 = exp(0.2 * coef(m)["risk"]),
+    CI_low = exp(0.2 * ci[1]), CI_high = exp(0.2 * ci[2]),
+    P = summary(m)$coefficients["risk", 4],
+    theta = m$theta, AIC = AIC(m),
+    rho_incidence = unname(rho$estimate), P_rho = rho$p.value)
+}
+out <- bind_rows(res)
+print(out, digits = 3)
+write_csv(out, "C:/Users/abrar/OneDrive - University of Illinois - Urbana/Documents/Abrar Hussain/Ph.D/Ph.D. Papers/As Authors/TBD Risk Score Illinois/Output/validation_weight_sensitivity.csv")
+
+```
+
+
+
+

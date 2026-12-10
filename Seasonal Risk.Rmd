@@ -387,6 +387,7 @@ library(htmlwidgets)
 
 # Build queen contiguity spatial weights from your existing Final_Risk_sf
 nb <- poly2nb(Final_Risk_sf, queen = TRUE)
+nb <- include.self(nb)
 lw <- nb2listw(nb, style = "W", zero.policy = TRUE)
 
 # Define month levels and all 36 numeric risk column names
